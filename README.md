@@ -32,50 +32,73 @@ Shuffling-based population management + Rechenberg's 1/5th success rule with asy
 - No bandit operator selection (counterproductive with adaptive rate)
 - No explicit constraint change detection
 
-**Results (50 seeds, official params, TTP):**
-- +14.8% vs Shuffling overall (all 4 personas positive)
-- +20% on Exploratory, +10% on Cycle, +12% on Adaptive, +20% on Strict
+**Results (200 seeds, official params, vs Shuffling — `results/paper_final.json`):**
+- TTP: +13.8% mean per-persona, all 4 positive. Per cell: Cycle +10.5%, Adaptive +13.6%, Strict +18.8%, Exploratory +12.3%.
+- LogicPuzzles: +0.3% mean, no effect (see regime-boundary note below).
+- After Holm correction across all 8 cells, only TTP Cycle is significant (p=0.021). TTP Adaptive is significant raw (p=0.022) but not corrected.
 
 ---
 
 ## Results Summary
 
-### Final results (200-seed paper run in progress)
+All numbers below are from `results/paper_final.json` (200 seeds, official params: 300 gens,
+pop 200, memory 500, interval 50), measured **vs the Shuffling baseline** (the strongest
+framework baseline). Earlier "vs Baseline" percentages elsewhere in this repo are vs the much
+weaker VC-MAP-Elites and are not comparable — see the Experimental History caveat.
 
-Entry vs baselines at official params (300 gens, pop 200, memory 500, interval 50):
+### Entry vs Shuffling, per cell (200 seeds)
 
-| Algorithm | TTP Total | vs Shuffling |
+| Domain | Persona | Δ vs Shuffling | raw p (MWU) | Holm p |
+|--------|---------|----------------|-------------|--------|
+| TTP | Cycle | +10.5% | 0.0026 | **0.021 \*** |
+| TTP | Adaptive | +13.6% | 0.0223 | 0.156 ns |
+| TTP | Strict | +18.8% | 0.0568 | 0.341 ns |
+| TTP | Exploratory | +12.3% | 0.1106 | 0.553 ns |
+| LogicPuzzles | Cycle | +1.0% | 0.32 | ns |
+| LogicPuzzles | Strict | +9.9% | 0.44 | ns |
+| LogicPuzzles | Adaptive | -2.1% | 0.77 | ns |
+| LogicPuzzles | Exploratory | -7.5% | 0.87 | ns |
+
+Per-domain scale-free aggregate (mean of per-persona relative deltas): **TTP +13.8%, LP +0.3%**.
+Do not sum raw QD-scores across domains — TTP (~40k) swamps LP (~50); that "+13.2% across two
+domains" number is a scale artifact, not a cross-domain result.
+
+### Static rate sweep (200 seeds, TTP total vs Shuffling) — solid
+
+| Algorithm | TTP total | vs Shuffling |
 |-----------|-----------|--------------|
-| **Asym-1.2/1.5** (entry) | ~157K | **+14.8%** |
-| Sym-1.2/1.2 (UH-nobandit) | ~154K | +13.1% |
-| Shuffling (baseline) | ~137K | 0% |
-| VC-MAP-Elites | ~98K | -28% |
+| Asym-1.2/1.5 (entry) | 157,118 | +13.2% |
+| Sym-1.2/1.2 | 156,563 | +12.8% |
+| Fixed-0.3 | 50,239 | -63.8% |
+| Fixed-0.5 | 24,092 | -82.6% |
+| Fixed-0.7 | 12,744 | -90.8% |
+| Fixed-0.9 | 5,564 | -96.0% |
 
-### Statistical significance (100 seeds, official params)
+Static mutation rates collapse; the adaptive rate is what holds performance.
 
-| Domain | Persona | Entry vs Shuffling | p-value |
-|--------|---------|-------------------|---------|
-| TTP | Cycle | +32% | 0.0009 *** |
-| TTP | Strict | +55% | 0.020 * |
-| TTP | Adaptive | +20% | 0.11 ns |
-| TTP | Exploratory | -8% to +20% | varies |
+### Regime boundary (the real finding)
 
-Cycle is the strongest condition for significance (consistent across all runs). The 200-seed paper run will nail all conditions.
+On LogicPuzzles, every mutation strategy (Asym, Sym, all Fixed-0.3..0.9) ties at exactly 129.7.
+The LP archive (8 bins, coarse fitness) saturates within a few generations, so the
+insertion-success signal that drives the 1/5th rule collapses to zero and rate adaptation has
+nothing to act on. The method helps only where the archive has within-bin improvement headroom
+(TTP), and is inert where it saturates (LP). This boundary is the paper's core contribution, not a
+bug to hide.
 
-### Mechanism contribution (from 50-seed asymmetric sweep)
-
-| Mechanism | Effect | Evidence |
-|-----------|--------|----------|
-| Adaptive rate (1/5th rule) | +13-15% vs Shuffling | Core contribution |
-| Asymmetric factors (1.2/1.5) | +1.5% vs symmetric | Fixes Exploratory |
-| Not resetting on change | +95% vs resetting | Wave 1 ablation |
-| Shuffling base | Required for Strict | Placement bug without it |
+> NOTE: the persona significance pattern here (Cycle + Adaptive raw) supersedes any earlier
+> table in this repo claiming Cycle + Strict at +32%/+55%. Those numbers do not reproduce from
+> any result file and have been removed.
 
 ---
 
 ## Experimental History
 
 Total: **28,000+ experiments** across 6 phases, 54+ algorithm conditions, 2 domains, 4 personas, 30-200 seeds per condition.
+
+> CAVEAT: Phases 1-3 below report gains **vs the weak VC-MAP-Elites baseline** ("+95%", "+106%",
+> "+70%", "+85%"). Phase 4 found Shuffling is far stronger than VC-MAP-Elites, so all of those
+> numbers are superseded. Against Shuffling the entry's gain is ~+13% on TTP and ~0% on LP
+> (see Results Summary). Read the pre-Phase-4 percentages as "vs a baseline we later abandoned."
 
 ### Phase 1: Wave 1 (31 algorithms, 5,580 tasks)
 
@@ -241,13 +264,21 @@ Full positioning notes at `~/Documents/Work/qdavc_related_work_notes.md`. Key re
 - **Rechenberg's 1/5th rule** (1973): Original self-adaptive step size for ES. To our knowledge, this is the first application to MAP-Elites / QD.
 - **Adaptive Operator Selection** (Fialho et al., 2008-2010): DMAB/Compass select among discrete operators. Our approach adapts a continuous parameter with one configuration knob. AOS requires tuning its own meta-parameters.
 
-**Novelty claims:**
-1. First application of the 1/5th success rule to MAP-Elites / QD
-2. First study of QD under variable (dynamic) constraints
-3. Asymmetric adaptation factors for variable-constraint QD
-4. Empirical demonstration that adaptive rate makes bandit operator selection redundant
-5. Finding that NOT resetting mutation rate on constraint change is optimal (implicit detection)
-6. Shuffling as the strongest baseline for variable-constraint QD (previously unreported)
+**Novelty claims (checked against a 2026-06 literature survey — see PAPER-PLAN.md):**
+1. First to drive a MAP-Elites mutation rate from the **archive insertion-success rate** via a
+   Rechenberg 1/5th-style feedback law. (Nordmoen et al. drive a global rate from archive
+   *coverage* with a linear schedule, not 1/5; CMA-MAE anneals a per-cell threshold. Neither
+   uses insertion-success feedback.) Do not claim "first 1/5th rule in QD" unqualified.
+2. First study of QD under **variable (time-varying) constraints** — the constrained-QD
+   literature (Talakat, FI-MAP-Elites) is all static. This claim holds.
+3. Asymmetric adaptation factors for variable-constraint QD.
+4. Negative result: bandit operator selection degrades QD here. Unclaimed in the QD literature
+   (Cully's Multi-Emitter shows "no synergy = equivalence", not active harm) — frame carefully.
+5. Detection-free response to constraint change via the success-rate signal. NOTE: not yet
+   compared against an explicit-detection baseline — that comparison is required before the
+   "no detection needed" claim is defensible (see PAPER-PLAN.md Phase 2).
+6. Regime boundary: the success-signal needs within-bin improvement headroom; it is inert when
+   the archive saturates (LogicPuzzles).
 
 ---
 

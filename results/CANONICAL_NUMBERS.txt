@@ -1,0 +1,49 @@
+======================================================================
+CANONICAL NUMBERS — paper_final.json, 200 seeds, vs Shuffling
+======================================================================
+
+[ENTRY: Asym-1.2/1.5 vs Shuffling, per cell]
+domain       persona            asym       shuf   delta%    p(MWU)
+TTP          Cycle           45264.8    40969.2    +10.5    0.0026
+TTP          Strict          27084.2    22790.4    +18.8    0.0568
+TTP          Adaptive        43197.0    38030.0    +13.6    0.0223
+TTP          Exploratory     41571.7    37014.6    +12.3    0.1106
+LogicPuzzles Cycle              52.8       52.2     +1.0    0.3185
+LogicPuzzles Strict              4.5        4.1     +9.9    0.4391
+LogicPuzzles Adaptive           40.0       40.9     -2.1    0.7712
+LogicPuzzles Exploratory        32.5       35.1     -7.5    0.8694
+
+[Holm-corrected p-values]
+  TTP          Cycle        raw=0.0026 holm=0.0209 *
+  TTP          Strict       raw=0.0568 holm=0.3411 ns
+  TTP          Adaptive     raw=0.0223 holm=0.1563 ns
+  TTP          Exploratory  raw=0.1106 holm=0.5529 ns
+  LogicPuzzles Cycle        raw=0.3185 holm=1.0000 ns
+  LogicPuzzles Strict       raw=0.4391 holm=1.0000 ns
+  LogicPuzzles Adaptive     raw=0.7712 holm=1.0000 ns
+  LogicPuzzles Exploratory  raw=0.8694 holm=0.8694 ns
+
+[Per-domain scale-free aggregate (mean of per-persona relative deltas)]
+  TTP          +13.8%
+  LogicPuzzles +0.3%
+  BOTH (equal domain weight): +7.1%
+
+[STATIC RATE COLLAPSE — total QD across personas, vs Shuffling, per domain]
+  --- TTP (Shuffling total=138804.2)
+      Asym-1.2/1.5       157117.6  ( +13.2%)
+      Sym-1.2/1.2        156562.6  ( +12.8%)
+      AdaptRate-only      90685.6  ( -34.7%)
+      Fixed-0.3           50239.1  ( -63.8%)
+      Fixed-0.5           24091.8  ( -82.6%)
+      Fixed-0.7           12743.9  ( -90.8%)
+      Fixed-0.9            5563.7  ( -96.0%)
+      VC-MAP-Elites       90234.8  ( -35.0%)
+  --- LogicPuzzles (Shuffling total=132.3)
+      Asym-1.2/1.5          129.7  (  -1.9%)
+      Sym-1.2/1.2           129.7  (  -1.9%)
+      AdaptRate-only         79.6  ( -39.8%)
+      Fixed-0.3             129.7  (  -1.9%)
+      Fixed-0.5             129.7  (  -1.9%)
+      Fixed-0.7             129.7  (  -1.9%)
+      Fixed-0.9             129.7  (  -1.9%)
+      VC-MAP-Elites          52.0  ( -60.7%)
