@@ -1,0 +1,37 @@
+QDA-VC RATE ABLATION — CONCLUSION (2026-06-28)
+================================================
+Run: rate_ablation.json (26,000 tasks, 0 err) + lowrate.json (19,200 tasks, 0 err)
+on trx, 60-62 procs. Controlled TTP instances (6) + LP, 4 personas, 200/100 seeds.
+
+THE ADAPTIVE MECHANISM ADDS NOTHING OVER A LOW FIXED RATE.
+
+vs Shuffling baseline (mut=0.10), median of 24 TTP cells:
+  Fixed-0.05     +16.5%
+  Asym (entry)   +17.7%
+  Fixed-0.10      -3.2%   (~= Shuffling, same rate)
+
+Asym vs Fixed-0.05: 0/24 cells significant after Holm, 2/24 raw, median gap +0.2%.
+-> statistically indistinguishable. The entire "+13-22% vs Shuffling" gain is just
+   rate 0.05 beating rate 0.10. A one-line change (mutation_rate=0.05) reproduces it.
+
+MECHANISM CLAIM IS FALSE.
+Event-aligned traces: post-constraint-change insertion-success is 0.4-0.9x steady
+state (FLAT TO LOWER), not a spike. The rate decays to its floor (0.05) and stays.
+The README/abstract "implicit change detection via success-rate spike" does not happen.
+
+WHAT SURVIVES (all negative/secondary):
+- Low fixed rate (0.05) beats the framework default (0.10) on variable-constraint TTP.
+- Never-resetting the rate > resetting: Reset matches on typical cells (median +16%)
+  but craters on hard Strict cells (down to -211%). Robustness, not performance gain.
+- Bandits / constraint-memory / novelty / island all hurt (re-confirmed needed vs Shuffling).
+- LP (8-bin archive) saturates: every strategy ties; nothing helps. Regime boundary.
+
+MULTI-INSTANCE SIGNIFICANCE (Asym vs Shuffling): 20/24 cells Holm-significant -- but
+this is the significance of 0.05-over-0.10, NOT of adaptation-over-fixed.
+
+DECISION: No methods paper. The contribution (success-rate adaptation) does not beat
+a trivial baseline. Competition entry still performs (ties best fixed rate, beats
+default) and can be submitted Aug-Sep; just set rate=0.05 or keep the 1/5 rule as a
+no-tuning convenience. Per AALL no-null policy: shelve the paper unless the research
+question is pivoted to a setting where adaptivity is REQUIRED (optimal rate changes
+within a run so no fixed rate wins -- this benchmark does not have that property).
