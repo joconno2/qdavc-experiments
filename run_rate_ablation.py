@@ -61,6 +61,10 @@ def build_algo(name, ps, xo, mut, user):
         return ResetOnChangeElites(ps, increase_factor=1.2, decrease_factor=1.5, **a)
     if name == "Boost":
         return BoostOnChangeElites(ps, increase_factor=1.2, decrease_factor=1.5, **a)
+    if name.startswith("Fixed-"):
+        rate = float(name.split("-")[1])
+        a["mutation_rate"] = rate
+        return UltimateHybridElites(ps, use_adaptive_rate=False, **a)
     raise ValueError(name)
 
 

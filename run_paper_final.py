@@ -2,28 +2,30 @@
 """
 Definitive paper run: 200 seeds, all conditions needed for publication.
 
-Algorithms (7):
-  1. Shuffling (framework baseline, strongest)
+Algorithms (9):
+  1. Shuffling (framework baseline, strongest, static mut=0.1)
   2. VC-MAP-Elites (framework baseline, original)
   3. Asym-1.2/1.5 (competition entry - mvp24)
   4. Sym-1.2/1.2 (UH-nobandit - mvp22, symmetric ablation)
-  5. Shuffling-only (no adaptive rate, just the base = plain Shuffling)
-  6. AdaptRate-only (adaptive rate without Shuffling base, has placement bug on Strict)
-  7. Fixed-rate on Shuffling base (Shuffling + fixed high mutation 0.3, ablates the adaptation)
+  5. AdaptRate-only (adaptive rate without Shuffling base, has placement bug on Strict)
+  6. Fixed-0.3 (Shuffling base + fixed mutation 0.3, no adaptation)
+  7. Fixed-0.5 (Shuffling base + fixed mutation 0.5, no adaptation)
+  8. Fixed-0.7 (Shuffling base + fixed mutation 0.7, no adaptation)
+  9. Fixed-0.9 (Shuffling base + fixed mutation 0.9, no adaptation)
 
 This gives us:
   - Entry vs strongest baseline (Asym vs Shuffling)
   - Asymmetric vs symmetric ablation (Asym vs Sym)
   - Adaptive rate contribution (Asym vs Shuffling = adaptive rate adds what?)
   - Shuffling base contribution (Asym vs AdaptRate-only = Shuffling base adds what?)
-  - Adaptation vs fixed high rate (Asym vs Fixed-0.3 = is adaptation better than just high mutation?)
+  - Static rate sweep (Shuffling=0.1, Fixed-0.3, 0.5, 0.7, 0.9 vs adaptive)
 
 Official params: 300 gens, pop 200, memory 500, interval 50, xo 0.5, mut 0.1
 Domains: TTP, LogicPuzzles
 Personas: Exploratory, Cycle, Adaptive, Strict
 Seeds: 200
 
-7 algos * 2 domains * 4 personas * 200 seeds = 11,200 tasks
+9 algos * 2 domains * 4 personas * 200 seeds = 14,400 tasks
 """
 
 import sys
@@ -128,9 +130,9 @@ def run_one(args):
         elif algo_name == "AdaptRate-only":
             algo = AdaptiveRateElites(ps, N_GENS, POP_SIZE, MEMORY, XO_RATE, MUT_RATE, user, INTERVAL,
                                       reset_on_change=False)
-        elif algo_name == "Fixed-0.3":
-            # Shuffling base with fixed high mutation rate (no adaptation)
-            algo = UltimateHybridElites(ps, N_GENS, POP_SIZE, MEMORY, XO_RATE, 0.3, user, INTERVAL,
+        elif algo_name.startswith("Fixed-"):
+            fixed_rate = float(algo_name.split("-")[1])
+            algo = UltimateHybridElites(ps, N_GENS, POP_SIZE, MEMORY, XO_RATE, fixed_rate, user, INTERVAL,
                                          use_adaptive_rate=False)
         else:
             raise ValueError(f"Unknown algo: {algo_name}")
@@ -150,12 +152,15 @@ def main():
     n_workers = min(cpu_count(), 60)
 
     algorithms = [
-        "Asym-1.2/1.5",    # Competition entry
+        "Asym-1.2/1.5",    # Competition entry (adaptive)
         "Sym-1.2/1.2",     # Symmetric ablation (original UH-nobandit)
-        "Shuffling",        # Strongest framework baseline
+        "Shuffling",        # Strongest framework baseline (static mut=0.1)
         "VC-MAP-Elites",    # Original framework baseline
         "AdaptRate-only",   # Adaptive rate without Shuffling base
-        "Fixed-0.3",        # Shuffling base + fixed high mutation (no adaptation)
+        "Fixed-0.3",        # Static rate sweep
+        "Fixed-0.5",
+        "Fixed-0.7",
+        "Fixed-0.9",
     ]
     domains = ["TTP", "LogicPuzzles"]
     personas = ["Exploratory", "Cycle", "Adaptive", "Strict"]
@@ -277,20 +282,38 @@ def main():
             sig = "***" if pval < 0.001 else ("**" if pval < 0.01 else ("*" if pval < 0.05 else "ns"))
             print(f"  {dname:<12} {pname:<12} Asym={ma:>7.0f} Sym={ms:>7.0f} diff={ma-ms:>+7.0f} p={pval:.4f} {sig}")
 
+    # Static rate sweep: adaptive vs each fixed rate
+    fixed_rates = ["Shuffling", "Fixed-0.3", "Fixed-0.5", "Fixed-0.7", "Fixed-0.9"]
+    rate_labels = ["0.1", "0.3", "0.5", "0.7", "0.9"]
     print("\n" + "=" * 90)
-    print("ABLATION: Asym-1.2/1.5 vs Fixed-0.3 (adaptation vs fixed high rate)")
+    print("STATIC RATE SWEEP vs Adaptive (Asym-1.2/1.5)")
     print("=" * 90)
     for dname in domains:
-        for pname in personas:
-            av = np.array(all_data.get(f"{dname}|Asym-1.2/1.5|{pname}", [0]))
-            sv = np.array(all_data.get(f"{dname}|Fixed-0.3|{pname}", [0]))
-            ma, ms = np.mean(av), np.mean(sv)
-            try:
-                U, pval = stats.mannwhitneyu(av, sv, alternative="two-sided")
-            except:
-                pval = 1.0
-            sig = "***" if pval < 0.001 else ("**" if pval < 0.01 else ("*" if pval < 0.05 else "ns"))
-            print(f"  {dname:<12} {pname:<12} Asym={ma:>7.0f} Fix={ms:>7.0f} diff={ma-ms:>+7.0f} p={pval:.4f} {sig}")
+        print(f"\n  {dname}:")
+        print(f"    {'Rate':<10} {'Explor':>8} {'Cycle':>8} {'Adapt':>8} {'Strict':>8} {'Total':>8}")
+        print(f"    {'-'*58}")
+        for fr, rl in zip(fixed_rates, rate_labels):
+            vals = [np.mean(all_data.get(f"{dname}|{fr}|{p}", [0])) for p in personas]
+            print(f"    {rl:<10} {vals[0]:>8.0f} {vals[1]:>8.0f} {vals[2]:>8.0f} {vals[3]:>8.0f} {sum(vals):>8.0f}")
+        av_vals = [np.mean(all_data.get(f"{dname}|Asym-1.2/1.5|{p}", [0])) for p in personas]
+        print(f"    {'adaptive':<10} {av_vals[0]:>8.0f} {av_vals[1]:>8.0f} {av_vals[2]:>8.0f} {av_vals[3]:>8.0f} {sum(av_vals):>8.0f}")
+
+    print("\n" + "=" * 90)
+    print("SIGNIFICANCE: Asym-1.2/1.5 vs each fixed rate (Mann-Whitney U, n=200)")
+    print("=" * 90)
+    for fr, rl in zip(fixed_rates, rate_labels):
+        for dname in domains:
+            for pname in personas:
+                av = np.array(all_data.get(f"{dname}|Asym-1.2/1.5|{pname}", [0]))
+                sv = np.array(all_data.get(f"{dname}|{fr}|{pname}", [0]))
+                ma, ms = np.mean(av), np.mean(sv)
+                try:
+                    U, pval = stats.mannwhitneyu(av, sv, alternative="two-sided")
+                except:
+                    pval = 1.0
+                sig = "***" if pval < 0.001 else ("**" if pval < 0.01 else ("*" if pval < 0.05 else "ns"))
+                print(f"  Adpt vs {rl:<4} {dname:<12} {pname:<12} {ma:>7.0f} vs {ms:>7.0f} p={pval:.4f} {sig}")
+        print()
 
 
 if __name__ == "__main__":
