@@ -22,7 +22,11 @@ Shuffling-based population management + Rechenberg's 1/5th success rule with asy
 
 2. **Asymmetric 1/5th rule.** If more than 20% of offspring enter the archive, increase the mutation rate by factor 1.2 (conservative growth). If fewer than 20%, decrease it by factor 1.5 (aggressive cooldown). The rate is **never reset** on constraint change. The asymmetry prevents rate ratcheting on Exploratory personas while preserving strong performance on Cycle/Strict.
 
-3. **Implicit constraint change detection.** When constraints shift and bins empty, the success rate rises (easy to fill empty bins), which pushes the rate up automatically. When constraints relax and bins are full, success drops and rate decreases quickly (factor 1.5). No explicit detection mechanism needed.
+3. ~~**Implicit constraint change detection.**~~ **RETRACTED (2026-06-28).** This claim is
+   false — see the CONCLUSION section above. Event-aligned traces show the success rate does NOT
+   rise after a change; the rate just decays to its floor (0.05) and stays. The entry performs
+   only as well as a static `mutation_rate=0.05`. Keep the 1/5th rule, if at all, as a no-tuning
+   convenience, not as an adaptive mechanism.
 
 **Parameters:** `increase_factor=1.2, decrease_factor=1.5, target_success=0.2, rate_min=0.05, rate_max=0.9`
 
@@ -36,6 +40,32 @@ Shuffling-based population management + Rechenberg's 1/5th success rule with asy
 - TTP: +13.8% mean per-persona, all 4 positive. Per cell: Cycle +10.5%, Adaptive +13.6%, Strict +18.8%, Exploratory +12.3%.
 - LogicPuzzles: +0.3% mean, no effect (see regime-boundary note below).
 - After Holm correction across all 8 cells, only TTP Cycle is significant (p=0.021). TTP Adaptive is significant raw (p=0.022) but not corrected.
+
+---
+
+## CONCLUSION (2026-06-28): the adaptive mechanism adds nothing over a low fixed rate
+
+A controlled-instance ablation (26k tasks) + low-fixed-rate sweep (19.2k tasks) settle it.
+vs the Shuffling baseline (which runs at mutation rate 0.10), median over 24 TTP cells:
+
+| | median Δ vs Shuffling |
+|---|---|
+| Fixed-0.05 | +16.5% |
+| Asym (the entry) | +17.7% |
+| Fixed-0.10 (~= Shuffling) | -3.2% |
+
+`Asym` vs `Fixed-0.05`: **0/24 cells significant after Holm, median gap +0.2%** — indistinguishable.
+The entire "+13-22% vs Shuffling" is just **rate 0.05 beating rate 0.10**. `mutation_rate=0.05`
+reproduces the headline; the 1/5th rule, the asymmetry, the "implicit detection" earn nothing.
+
+The mechanism claim is also false: event-aligned traces show post-change insertion-success is
+0.4-0.9x steady state (flat to *lower*, not a spike). The rate just decays to its floor (0.05)
+and parks there. There is no adaptive response to constraint changes.
+
+**Decision: no methods paper** (the contribution doesn't beat a trivial baseline). The competition
+entry still performs and can be submitted — but it should set `rate=0.05` or keep the 1/5th rule
+only as a no-tuning convenience, and drop the "adaptive / implicit-detection" claims. Full writeup:
+`results/RATE_ABLATION_CONCLUSION.txt`. Everything below predates this finding; read it in that light.
 
 ---
 
